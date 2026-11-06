@@ -37,6 +37,7 @@ TerminalSettings::TerminalSettings(QObject *parent)
                                 &TerminalPreferences::tabBarPositionChanged,
                                 &TerminalPreferences::autoHideTabBarChanged,
                                 &TerminalPreferences::showTabStatusIconsChanged,
+                                &TerminalPreferences::showMenuBarChanged,
                                 &TerminalPreferences::useCustomWindowSizeChanged,
                                 &TerminalPreferences::windowColumnsChanged,
                                 &TerminalPreferences::windowRowsChanged,
