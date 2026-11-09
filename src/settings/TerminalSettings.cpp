@@ -40,6 +40,7 @@ TerminalSettings::TerminalSettings(QObject *parent)
                                 &TerminalPreferences::showTabStatusIconsChanged,
                                 &TerminalPreferences::showScrollBarChanged,
                                 &TerminalPreferences::showMenuBarChanged,
+                                &TerminalPreferences::tabBarMarginInFullscreenChanged,
                                 &TerminalPreferences::useCustomWindowSizeChanged,
                                 &TerminalPreferences::windowColumnsChanged,
                                 &TerminalPreferences::windowRowsChanged,
