@@ -58,6 +58,23 @@
         <entry name="tabBarMarginInFullscreen" key="TabBarMarginInFullscreen" type="Bool">
             <default>false</default>
         </entry>
+        <entry name="fullscreenBorderEnabled" key="FullscreenBorderEnabled" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="fullscreenBorderWidth" key="FullscreenBorderWidth" type="Int">
+            <default>24</default>
+            <min>0</min>
+            <max>500</max>
+        </entry>
+        <entry name="fullscreenBorderStyle" key="FullscreenBorderStyle" type="Enum">
+            <choices name="FullscreenBorderStyle">
+                <choice name="SystemWindowFrame"/>
+                <choice name="TerminalBackground"/>
+                <choice name="SolidBlack"/>
+                <choice name="Transparent"/>
+            </choices>
+            <default>SystemWindowFrame</default>
+        </entry>
     </group>
     <group name="Terminal">
         <entry name="scrollbackLines" key="ScrollbackLines" type="Int">
