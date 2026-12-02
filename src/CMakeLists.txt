@@ -100,6 +100,12 @@ target_link_libraries(kwi-ui PUBLIC kwi-core Qt6::Quick
 target_include_directories(kwi-ui PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" PRIVATE settings ui)
 
 if(BUILD_APP)
+    set(KWI_QML_IMPORT_DIR "${KDE_INSTALL_FULL_QMLDIR}")
+    if (NOT KWI_QML_IMPORT_DIR)
+        set(KWI_QML_IMPORT_DIR "${CMAKE_INSTALL_PREFIX}/lib/${CMAKE_LIBRARY_ARCHITECTURE}/qml")
+    endif()
+    target_compile_definitions(kwi-ui PRIVATE KWI_QML_IMPORT_DIR="${KWI_QML_IMPORT_DIR}")
+
     target_link_libraries(kwi-ui PRIVATE KF6::KirigamiActionCollection)
     qt_add_executable(kwi main.cpp)
     target_link_libraries(kwi PRIVATE kwi-ui Qt6::Widgets KirigamiApp KF6::CoreAddons

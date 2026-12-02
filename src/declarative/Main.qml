@@ -47,30 +47,18 @@ Kirigami.ApplicationWindow {
 
     title: root.currentSession ? (root.appSettings.windowTitleFromApplication ? root.currentSession.applicationTitle : root.currentSession.title) : ""
 
-    menuBar: Controls.MenuBar {
-        objectName: "applicationMenuBar"
-        visible: root.appSettings.showMenuBar
-        height: visible ? implicitHeight : 0
-
-        FileMenu {}
-        EditMenu {}
-        ViewMenu {}
-        TabsMenu {}
-        OutputMenu {}
-        SettingsMenu {}
-        HelpMenu {}
-    }
-
     property WindowManager tabDragController: null
     property bool findVisible: false
     readonly property var terminal: terminalPane.terminal
 
     // Qt 6.11 Action shortcuts in unopened MenuItems can trigger through modal dialogs.
     // Remove when Qt blocks these shortcuts while a modal dialog is open.
-    readonly property bool terminalActionsEnabled: !root.desktopIntegration.windowBlocked && !closeDialog.visible && !pasteDialog.visible && !renameDialog.visible && !chooserDialog.visible && !saveDialog.visible && !settingsView.configViewItem
+    readonly property bool terminalActionsEnabled: !root.desktopIntegration.windowBlocked && !closeDialog.visible && !pasteDialog.visible && !renameDialog.visible && !chooserDialog.visible && !saveDialog.visible && !settingsView.configViewItem && !aboutDialog.visible && !aboutKdeDialog.visible
     readonly property bool historyScrollActionsEnabled: root.terminalActionsEnabled && root.currentSession && root.terminal.activeFocus && !root.currentSession.alternateScreen && !root.terminal.keyboardSelectionMode
     readonly property bool tabBarVisible: !root.appSettings.autoHideTabBar || root.sessionModel.count > 1
     readonly property TerminalSession currentSession: root.sessionModel.currentSession
+    readonly property bool fullscreenBorderActive: root.visibility === Window.FullScreen && root.appSettings.fullscreenBorderEnabled && root.appSettings.fullscreenBorderWidth > 0
+    readonly property int fullscreenBorderWidth: root.fullscreenBorderActive ? Math.min(root.appSettings.fullscreenBorderWidth, Math.max(0, Math.floor(Math.min(terminalPage.width, terminalPage.height) / 3))) : 0
 
     function launchPreset(name: string): void {
         if (root.sessionModel.newSessionWithPreset(name)) {
@@ -318,17 +306,11 @@ Kirigami.ApplicationWindow {
         title: KI18n.i18nc("@title:menu", "Help")
 
         Controls.MenuItem {
-            text: KI18n.i18nc("@action", "About Kwi")
-            icon.name: "help-about"
-
-            onTriggered: aboutDialog.open()
+            action: aboutAction
         }
 
         Controls.MenuItem {
-            text: KI18n.i18nc("@action", "About KDE")
-            icon.name: "kde"
-
-            onTriggered: aboutKdeDialog.open()
+            action: aboutKdeAction
         }
     }
 
@@ -360,11 +342,11 @@ Kirigami.ApplicationWindow {
 
     function initialWindowSize(): size {
         terminalToolBar.contentItem.ensurePolished();
-        if (root.menuBar && root.menuBar.visible) {
-            root.menuBar.contentItem.ensurePolished();
+        if (applicationMenuBar.visible) {
+            applicationMenuBar.contentItem.ensurePolished();
         }
         const terminalSize = terminalPane.sizeForGrid(root.appSettings.windowColumns, root.appSettings.windowRows);
-        const extraHeight = (root.tabBarVisible ? terminalToolBar.implicitHeight : 0) + (root.menuBar && root.menuBar.visible ? root.menuBar.implicitHeight : 0);
+        const extraHeight = (root.tabBarVisible ? terminalToolBar.implicitHeight : 0) + (applicationMenuBar.visible ? applicationMenuBar.implicitHeight : 0);
         return Qt.size(terminalSize.width, terminalSize.height + extraHeight);
     }
 
@@ -1005,16 +987,20 @@ Kirigami.ApplicationWindow {
         id: aboutAction
 
         objectName: "aboutAction"
-        AC.ActionCollection.collection: "org.kde.globalactions"
-        AC.ActionCollection.action: AC.StandardActionData.AboutApp
+        text: KI18n.i18nc("@action", "About Kwi")
+        icon.name: "help-about"
+
+        onTriggered: aboutDialog.open()
     }
 
     Kirigami.Action {
         id: aboutKdeAction
 
         objectName: "aboutKdeAction"
-        AC.ActionCollection.collection: "org.kde.globalactions"
-        AC.ActionCollection.action: AC.StandardActionData.AboutKDE
+        text: KI18n.i18nc("@action", "About KDE")
+        icon.name: "kde"
+
+        onTriggered: aboutKdeDialog.open()
     }
 
     Kirigami.Action {
@@ -1222,6 +1208,135 @@ Kirigami.ApplicationWindow {
 
         Item {
             anchors.fill: parent
+
+            Item {
+                id: fullscreenBorderFrame
+
+                objectName: "fullscreenBorderFrame"
+                anchors.fill: parent
+                visible: root.fullscreenBorderWidth > 0
+                Kirigami.Theme.colorSet: Kirigami.Theme.Window
+                Kirigami.Theme.inherit: false
+
+                readonly property color fillColor: {
+                    switch (root.appSettings.fullscreenBorderStyle) {
+                    case AppSettings.TerminalBackground:
+                        return Qt.alpha(root.terminal.colorScheme === "system" || !root.terminal.backgroundColor.valid ? terminalPane.Kirigami.Theme.backgroundColor : root.terminal.backgroundColor, root.terminal.backgroundOpacity);
+                    case AppSettings.SolidBlack:
+                        return "#000000";
+                    case AppSettings.Transparent:
+                        return "transparent";
+                    case AppSettings.SystemWindowFrame:
+                    default:
+                        return fullscreenBorderFrame.Kirigami.Theme.backgroundColor;
+                    }
+                }
+
+                Rectangle {
+                    id: topBorder
+
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: root.fullscreenBorderWidth
+                    color: fullscreenBorderFrame.fillColor
+                }
+
+                Rectangle {
+                    id: bottomBorder
+
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: root.fullscreenBorderWidth
+                    color: fullscreenBorderFrame.fillColor
+                }
+
+                Rectangle {
+                    id: leftBorder
+
+                    anchors.top: topBorder.bottom
+                    anchors.bottom: bottomBorder.top
+                    anchors.left: parent.left
+                    width: root.fullscreenBorderWidth
+                    color: fullscreenBorderFrame.fillColor
+                }
+
+                Rectangle {
+                    id: rightBorder
+
+                    anchors.top: topBorder.bottom
+                    anchors.bottom: bottomBorder.top
+                    anchors.right: parent.right
+                    width: root.fullscreenBorderWidth
+                    color: fullscreenBorderFrame.fillColor
+                }
+
+                Kirigami.Separator {
+                    visible: root.appSettings.fullscreenBorderStyle === AppSettings.SystemWindowFrame
+                    x: contentFrame.x - tabFrame.height
+                    y: contentFrame.y - tabFrame.height
+                    width: tabFrame.height
+                    height: contentFrame.height + 2 * tabFrame.height
+                }
+
+                Kirigami.Separator {
+                    visible: root.appSettings.fullscreenBorderStyle === AppSettings.SystemWindowFrame
+                    x: contentFrame.x + contentFrame.width
+                    y: contentFrame.y - tabFrame.height
+                    width: tabFrame.height
+                    height: contentFrame.height + 2 * tabFrame.height
+                }
+
+                Kirigami.Separator {
+                    visible: root.appSettings.fullscreenBorderStyle === AppSettings.SystemWindowFrame
+                    x: contentFrame.x
+                    y: contentFrame.y - tabFrame.height
+                    width: contentFrame.width
+                    height: tabFrame.height
+                }
+
+                Kirigami.Separator {
+                    visible: root.appSettings.fullscreenBorderStyle === AppSettings.SystemWindowFrame
+                    x: contentFrame.x
+                    y: contentFrame.y + contentFrame.height
+                    width: contentFrame.width
+                    height: tabFrame.height
+                }
+            }
+
+            Item {
+                id: contentFrame
+
+                anchors.fill: parent
+                anchors.margins: root.fullscreenBorderWidth
+
+                Controls.MenuBar {
+                    id: applicationMenuBar
+
+                    objectName: "applicationMenuBar"
+                    visible: root.appSettings.showMenuBar
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: visible ? implicitHeight : 0
+
+                    FileMenu {}
+                    EditMenu {}
+                    ViewMenu {}
+                    TabsMenu {}
+                    OutputMenu {}
+                    SettingsMenu {}
+                    HelpMenu {}
+                }
+
+                Item {
+                    id: terminalArea
+
+                    anchors.top: applicationMenuBar.bottom
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    anchors.right: parent.right
 
             Controls.ToolBar {
                 id: terminalToolBar
@@ -1596,6 +1711,8 @@ Kirigami.ApplicationWindow {
                         action: settingsAction
                         visible: !root.tabBarVisible
                     }
+                }
+            }
                 }
             }
         }
@@ -1991,6 +2108,80 @@ Kirigami.ApplicationWindow {
         onRejected: {
             targetSession = null;
             root.focusTerminal();
+        }
+    }
+
+    Kirigami.Dialog {
+        id: aboutKdeDialog
+
+        objectName: "aboutKdeDialog"
+        title: KI18n.i18nc("@title:window", "About KDE")
+        modal: true
+        width: Kirigami.Units.gridUnit * 30
+        height: Kirigami.Units.gridUnit * 16
+
+        contentItem: ColumnLayout {
+            spacing: Kirigami.Units.largeSpacing
+
+            Controls.Label {
+                Layout.fillWidth: true
+                wrapMode: Text.Wrap
+                text: KI18n.i18nc("@info", "KDE is an international community that develops free and open source software.")
+            }
+
+            Controls.Label {
+                Layout.fillWidth: true
+                textFormat: Text.RichText
+                text: "<a href=\"https://kde.org\">kde.org</a>"
+                onLinkActivated: link => Qt.openUrlExternally(link)
+            }
+
+            Controls.Button {
+                Layout.alignment: Qt.AlignHCenter
+                text: KI18n.i18nc("@action:button", "Close")
+                onClicked: aboutKdeDialog.close()
+            }
+        }
+    }
+
+    Kirigami.Dialog {
+        id: aboutDialog
+
+        objectName: "aboutDialog"
+        title: KI18n.i18nc("@title:window", "About Kwi")
+        modal: true
+        width: Kirigami.Units.gridUnit * 30
+        height: Kirigami.Units.gridUnit * 18
+
+        contentItem: ColumnLayout {
+            spacing: Kirigami.Units.largeSpacing
+
+            Controls.Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                textFormat: Text.RichText
+                text: KI18n.i18nc("@info", "<b>Kwi</b> %1", Qt.application.version)
+            }
+
+            Controls.Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: KI18n.i18nc("@info", "A modern and fast terminal")
+            }
+
+            Controls.Label {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.Wrap
+                text: KI18n.i18nc("@info", "© 2026 Kwi contributors")
+            }
+
+            Controls.Button {
+                Layout.alignment: Qt.AlignHCenter
+                text: KI18n.i18nc("@action:button", "Close")
+                onClicked: aboutDialog.close()
+            }
         }
     }
 }

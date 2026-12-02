@@ -101,6 +101,11 @@ WindowManager::WindowManager(TerminalSettings *settings, TerminalPresets *preset
     , m_engine{std::make_unique<QQmlApplicationEngine>()}
 {
     KLocalization::setupLocalizedContext(m_engine.get());
+    // Kirigami Addons installs actioncollection outside Qt's default QML paths.
+    const QString qmlImportDir{QStringLiteral(KWI_QML_IMPORT_DIR)};
+    if (!qmlImportDir.isEmpty()) {
+        m_engine->addImportPath(qmlImportDir);
+    }
     m_engine->loadFromModule(QStringLiteral("org.kde.kwi"), QStringLiteral("ActionDefinitions"));
 
     if (m_engine->rootObjects().isEmpty()) {

@@ -401,6 +401,66 @@ SettingsPage {
             }
         }
         Forms.FormGroup {
+            title: KI18n.i18nc("@title:group", "Fullscreen")
+            visible: root.showWindowSettings
+
+            Forms.FormEntry {
+                contentItem: Controls.CheckBox {
+                    objectName: "fullscreenBorderEnabledSetting"
+                    Layout.fillWidth: true
+                    text: KI18n.i18nc("@option:check", "Show border frame in fullscreen")
+                    enabled: !root.appSettings.isFullscreenBorderEnabledImmutable
+                    checked: root.appSettings.fullscreenBorderEnabled
+
+                    onToggled: {
+                        root.appSettings.fullscreenBorderEnabled = checked;
+                        root.appSettings.save();
+                    }
+                }
+            }
+
+            Forms.FormEntry {
+                title: KI18n.i18nc("@label:spinbox", "Border width (px):")
+                enabled: root.appSettings.fullscreenBorderEnabled && !root.appSettings.isFullscreenBorderWidthImmutable
+
+                contentItem: Controls.SpinBox {
+                    objectName: "fullscreenBorderWidthSetting"
+                    editable: true
+                    from: 0
+                    to: 500
+                    stepSize: 4
+                    value: root.appSettings.fullscreenBorderWidth
+
+                    onValueModified: {
+                        root.appSettings.fullscreenBorderWidth = value;
+                        root.appSettings.save();
+                    }
+                }
+            }
+
+            Forms.FormEntry {
+                title: KI18n.i18nc("@label:listbox", "Border style:")
+                enabled: root.appSettings.fullscreenBorderEnabled && !root.appSettings.isFullscreenBorderStyleImmutable
+
+                contentItem: Controls.ComboBox {
+                    objectName: "fullscreenBorderStyleSetting"
+                    model: [
+                        KI18n.i18nc("@item:inlistbox fullscreen border style", "System window frame"),
+                        KI18n.i18nc("@item:inlistbox fullscreen border style", "Terminal background"),
+                        KI18n.i18nc("@item:inlistbox fullscreen border style", "Solid black"),
+                        KI18n.i18nc("@item:inlistbox fullscreen border style", "Transparent")
+                    ]
+                    currentIndex: root.appSettings.fullscreenBorderStyle
+
+                    onActivated: index => {
+                        root.appSettings.fullscreenBorderStyle = index;
+                        root.appSettings.save();
+                    }
+                }
+            }
+        }
+
+        Forms.FormGroup {
             title: KI18n.i18nc("@title:group", "Menu Bar")
 
             Forms.FormEntry {
