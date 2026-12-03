@@ -24,4 +24,13 @@ TerminalComponents.Terminal {
     view.confirmMultilinePaste: settings ? settings.confirmMultilinePaste : true
     view.copyOnSelect: settings ? settings.copyOnSelect : false
     view.requireCtrlForLinks: settings ? settings.requireCtrlForLinks : true
+    view.mousePointerStyle: !settings ? TerminalComponents.TerminalView.IBeamAllowApp
+        : settings.mousePointerStyle === AppSettings.ArrowAllowApp ? TerminalComponents.TerminalView.ArrowAllowApp
+        : settings.mousePointerStyle === AppSettings.IBeamForced ? TerminalComponents.TerminalView.IBeamForced
+        : settings.mousePointerStyle === AppSettings.ArrowForced ? TerminalComponents.TerminalView.ArrowForced
+        : TerminalComponents.TerminalView.IBeamAllowApp
+    view.linkHandCursor: settings ? settings.linkHandCursor : true
+    view.linkHandCursorMode: settings && settings.linkHandCursorMode === AppSettings.OnHover
+        ? TerminalComponents.TerminalView.OnHover
+        : TerminalComponents.TerminalView.OnModifier
 }

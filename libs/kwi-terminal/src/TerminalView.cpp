@@ -244,6 +244,7 @@ TerminalView::TerminalView(QQuickItem *parent)
 
     connect(this, &TerminalView::keyboardSelectionChanged, this, &TerminalView::updateAccessibility);
     connect(this, &QQuickItem::activeFocusChanged, this, &TerminalView::updateAccessibility);
+    setCursor(resolveMouseCursorShape({}, Qt::NoModifier));
     updateMetrics();
 }
 
@@ -1038,13 +1039,60 @@ void TerminalView::updateHoveredLink(std::optional<QPointF> position, Qt::Keyboa
         Q_EMIT hoveredLinkChanged();
     }
 
-    const bool showHand{modifiers.testFlag(Qt::ControlModifier) && linkActivationAllowed(modifiers)};
-    const auto shape = !link.isEmpty() && showHand ? Qt::PointingHandCursor
-        : m_session && m_session->terminal()       ? m_session->terminal()->mouseCursorShape()
-                                                   : Qt::IBeamCursor;
+    const auto shape = resolveMouseCursorShape(link, modifiers);
 
     if (cursor().shape() != shape) {
         setCursor(shape);
+    }
+}
+
+Qt::CursorShape TerminalView::resolveMouseCursorShape(const QUrl &link, Qt::KeyboardModifiers modifiers) const
+{
+    if (m_linkHandCursor && !link.isEmpty() && !modifiers.testFlag(Qt::AltModifier)) {
+        const bool showHand{m_linkHandCursorMode == LinkHandCursorMode::OnHover || modifiers.testFlag(Qt::ControlModifier)};
+
+        if (showHand) {
+            return Qt::PointingHandCursor;
+        }
+    }
+
+    switch (m_mousePointerStyle) {
+    case MousePointerStyle::IBeamForced:
+        return Qt::IBeamCursor;
+    case MousePointerStyle::ArrowForced:
+        return Qt::ArrowCursor;
+    case MousePointerStyle::ArrowAllowApp: {
+        if (m_session && m_session->terminal()) {
+            const bool shiftSelectBypass{!m_session->isReadOnly() && m_session->terminal()->mouseTracking() && modifiers.testFlag(Qt::ShiftModifier)};
+
+            if (!shiftSelectBypass) {
+                if (const auto appShape = m_session->terminal()->requestedMouseCursorShape()) {
+                    return *appShape;
+                }
+            }
+        }
+
+        return Qt::ArrowCursor;
+    }
+    case MousePointerStyle::IBeamAllowApp:
+    default: {
+        if (m_session && m_session->terminal()) {
+            const bool mouseTracked{!m_session->isReadOnly() && m_session->terminal()->mouseTracking()};
+            const bool shiftSelectBypass{mouseTracked && modifiers.testFlag(Qt::ShiftModifier)};
+
+            if (!shiftSelectBypass) {
+                if (const auto appShape = m_session->terminal()->requestedMouseCursorShape()) {
+                    return *appShape;
+                }
+
+                if (mouseTracked) {
+                    return Qt::ArrowCursor;
+                }
+            }
+        }
+
+        return Qt::IBeamCursor;
+    }
     }
 }
 
@@ -1062,6 +1110,57 @@ void TerminalView::setRequireCtrlForLinks(bool required)
     m_requireCtrlForLinks = required;
 
     Q_EMIT requireCtrlForLinksChanged();
+}
+
+TerminalView::MousePointerStyle TerminalView::mousePointerStyle() const
+{
+    return m_mousePointerStyle;
+}
+
+void TerminalView::setMousePointerStyle(MousePointerStyle style)
+{
+    if (m_mousePointerStyle == style) {
+        return;
+    }
+
+    m_mousePointerStyle = style;
+    updateHoveredLink(m_hoverPosition, QGuiApplication::keyboardModifiers());
+
+    Q_EMIT mousePointerStyleChanged();
+}
+
+bool TerminalView::linkHandCursor() const
+{
+    return m_linkHandCursor;
+}
+
+void TerminalView::setLinkHandCursor(bool enabled)
+{
+    if (m_linkHandCursor == enabled) {
+        return;
+    }
+
+    m_linkHandCursor = enabled;
+    updateHoveredLink(m_hoverPosition, QGuiApplication::keyboardModifiers());
+
+    Q_EMIT linkHandCursorChanged();
+}
+
+TerminalView::LinkHandCursorMode TerminalView::linkHandCursorMode() const
+{
+    return m_linkHandCursorMode;
+}
+
+void TerminalView::setLinkHandCursorMode(LinkHandCursorMode mode)
+{
+    if (m_linkHandCursorMode == mode) {
+        return;
+    }
+
+    m_linkHandCursorMode = mode;
+    updateHoveredLink(m_hoverPosition, QGuiApplication::keyboardModifiers());
+
+    Q_EMIT linkHandCursorModeChanged();
 }
 
 bool TerminalView::linkActivationAllowed(Qt::KeyboardModifiers modifiers) const
@@ -1882,6 +1981,12 @@ void TerminalView::mouseUngrabEvent()
     m_selectionScrollTimer.stop();
     m_dragPending = false;
     QQuickItem::mouseUngrabEvent();
+}
+
+void TerminalView::hoverEnterEvent(QHoverEvent *event)
+{
+    updateHoveredLink(event->position(), event->modifiers());
+    event->accept();
 }
 
 void TerminalView::hoverMoveEvent(QHoverEvent *event)

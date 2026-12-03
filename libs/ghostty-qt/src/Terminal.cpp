@@ -1865,9 +1865,18 @@ bool Terminal::isModeEnabled(Mode mode) const
 
 Qt::CursorShape Terminal::mouseCursorShape() const
 {
+    return requestedMouseCursorShape().value_or(Qt::IBeamCursor);
+}
+
+std::optional<Qt::CursorShape> Terminal::requestedMouseCursorShape() const
+{
     d->assertThread();
     GhosttyMouseShape shape{GHOSTTY_MOUSE_SHAPE_TEXT};
     ghostty_terminal_get(d->terminal, GHOSTTY_TERMINAL_DATA_MOUSE_SHAPE, &shape);
+
+    if (shape == GHOSTTY_MOUSE_SHAPE_TEXT) {
+        return std::nullopt;
+    }
 
     switch (shape) {
     case GHOSTTY_MOUSE_SHAPE_HELP:

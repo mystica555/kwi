@@ -80,6 +80,32 @@ SettingsPage {
         }
 
         Forms.FormGroup {
+            title: KI18n.i18nc("@title:group", "Mouse Pointer")
+
+            Forms.FormEntry {
+                title: KI18n.i18nc("@label:listbox", "Pointer style:")
+                subtitle: KI18n.i18nc("@info", "When app changes are allowed, mouse-tracking TUIs switch to an arrow and OSC 22 cursor requests are honored.")
+
+                contentItem: Controls.ComboBox {
+                    objectName: "mousePointerStyleSetting"
+                    enabled: !root.appSettings.isMousePointerStyleImmutable
+                    model: [
+                        KI18n.i18nc("@item:inlistbox mouse pointer style", "I-beam (allow app changes)"),
+                        KI18n.i18nc("@item:inlistbox mouse pointer style", "Arrow (allow app changes)"),
+                        KI18n.i18nc("@item:inlistbox mouse pointer style", "Always I-beam (ignore app changes)"),
+                        KI18n.i18nc("@item:inlistbox mouse pointer style", "Always arrow (ignore app changes)")
+                    ]
+                    currentIndex: root.appSettings.mousePointerStyle
+
+                    onActivated: index => {
+                        root.appSettings.mousePointerStyle = index;
+                        root.appSettings.save();
+                    }
+                }
+            }
+        }
+
+        Forms.FormGroup {
             title: KI18n.i18nc("@title:group", "Links")
 
             Forms.FormEntry {
@@ -92,6 +118,42 @@ SettingsPage {
 
                     onToggled: {
                         root.appSettings.requireCtrlForLinks = checked;
+                        root.appSettings.save();
+                    }
+                }
+            }
+
+            Forms.FormEntry {
+                subtitle: KI18n.i18nc("@info", "Applies regardless of the selected mouse pointer style.")
+
+                contentItem: Controls.CheckBox {
+                    objectName: "linkHandCursorSetting"
+                    Layout.fillWidth: true
+                    text: KI18n.i18nc("@option:check", "Show hand pointer on links")
+                    enabled: !root.appSettings.isLinkHandCursorImmutable
+                    checked: root.appSettings.linkHandCursor
+
+                    onToggled: {
+                        root.appSettings.linkHandCursor = checked;
+                        root.appSettings.save();
+                    }
+                }
+            }
+
+            Forms.FormEntry {
+                title: KI18n.i18nc("@label:listbox", "Hand pointer trigger:")
+                enabled: root.appSettings.linkHandCursor && !root.appSettings.isLinkHandCursorModeImmutable
+
+                contentItem: Controls.ComboBox {
+                    objectName: "linkHandCursorModeSetting"
+                    model: [
+                        KI18n.i18nc("@item:inlistbox link hand cursor trigger", "When holding Ctrl"),
+                        KI18n.i18nc("@item:inlistbox link hand cursor trigger", "On hover")
+                    ]
+                    currentIndex: root.appSettings.linkHandCursorMode
+
+                    onActivated: index => {
+                        root.appSettings.linkHandCursorMode = index;
                         root.appSettings.save();
                     }
                 }
