@@ -129,6 +129,25 @@
         <entry name="requireCtrlForLinks" key="RequireCtrlForLinks" type="Bool">
             <default>true</default>
         </entry>
+        <entry name="mousePointerStyle" key="MousePointerStyle" type="Enum">
+            <choices name="MousePointerStyle">
+                <choice name="IBeamAllowApp"/>
+                <choice name="ArrowAllowApp"/>
+                <choice name="IBeamForced"/>
+                <choice name="ArrowForced"/>
+            </choices>
+            <default>IBeamAllowApp</default>
+        </entry>
+        <entry name="linkHandCursor" key="LinkHandCursor" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="linkHandCursorMode" key="LinkHandCursorMode" type="Enum">
+            <choices name="LinkHandCursorMode">
+                <choice name="OnModifier"/>
+                <choice name="OnHover"/>
+            </choices>
+            <default>OnModifier</default>
+        </entry>
     </group>
     <group name="Presets">
         <entry name="defaultPreset" key="DefaultPreset" type="String">

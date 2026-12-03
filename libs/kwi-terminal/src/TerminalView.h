@@ -56,6 +56,23 @@ class KWI_TERMINAL_EXPORT TerminalView : public QQuickItem
 {
     Q_OBJECT
     QML_ELEMENT
+
+public:
+    enum class MousePointerStyle {
+        IBeamAllowApp = 0,
+        ArrowAllowApp = 1,
+        IBeamForced = 2,
+        ArrowForced = 3,
+    };
+    Q_ENUM(MousePointerStyle)
+
+    enum class LinkHandCursorMode {
+        OnModifier = 0,
+        OnHover = 1,
+    };
+    Q_ENUM(LinkHandCursorMode)
+
+private:
     /*!
      * \qmlproperty Session TerminalView::session
      * The session to display. The default is null. A session can be attached to
@@ -187,6 +204,9 @@ class KWI_TERMINAL_EXPORT TerminalView : public QQuickItem
      * Link activation emits linkActivated(). It does not open the URL itself.
      */
     Q_PROPERTY(bool requireCtrlForLinks READ requireCtrlForLinks WRITE setRequireCtrlForLinks NOTIFY requireCtrlForLinksChanged)
+    Q_PROPERTY(MousePointerStyle mousePointerStyle READ mousePointerStyle WRITE setMousePointerStyle NOTIFY mousePointerStyleChanged)
+    Q_PROPERTY(bool linkHandCursor READ linkHandCursor WRITE setLinkHandCursor NOTIFY linkHandCursorChanged)
+    Q_PROPERTY(LinkHandCursorMode linkHandCursorMode READ linkHandCursorMode WRITE setLinkHandCursorMode NOTIFY linkHandCursorModeChanged)
 
     /*!
      * \qmlproperty string TerminalView::selectedText
@@ -316,6 +336,12 @@ public:
     void setCursorBlinking(bool blinking);
     [[nodiscard]] bool requireCtrlForLinks() const;
     void setRequireCtrlForLinks(bool required);
+    [[nodiscard]] MousePointerStyle mousePointerStyle() const;
+    void setMousePointerStyle(MousePointerStyle style);
+    [[nodiscard]] bool linkHandCursor() const;
+    void setLinkHandCursor(bool enabled);
+    [[nodiscard]] LinkHandCursorMode linkHandCursorMode() const;
+    void setLinkHandCursorMode(LinkHandCursorMode mode);
 
     [[nodiscard]] QString selectedText() const;
     [[nodiscard]] bool hasSelection() const;
@@ -472,6 +498,9 @@ Q_SIGNALS:
     void confirmMultilinePasteChanged();
     void copyOnSelectChanged();
     void requireCtrlForLinksChanged();
+    void mousePointerStyleChanged();
+    void linkHandCursorChanged();
+    void linkHandCursorModeChanged();
     void selectionChanged();
     void searchStatusChanged();
     void scrollChanged();
@@ -525,6 +554,7 @@ protected:
     void mouseReleaseEvent(QMouseEvent *event) override;
     void mouseDoubleClickEvent(QMouseEvent *event) override;
     void mouseUngrabEvent() override;
+    void hoverEnterEvent(QHoverEvent *event) override;
     void hoverMoveEvent(QHoverEvent *event) override;
     void hoverLeaveEvent(QHoverEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
@@ -564,6 +594,7 @@ private:
     void sendMouse(GhosttyQt::MouseEvent event);
     void updateSelection(GhosttyQt::SelectionEvent::Type type, QPointF position, quint64 timestamp = 0);
     void updateHoveredLink(std::optional<QPointF> position, Qt::KeyboardModifiers modifiers);
+    [[nodiscard]] Qt::CursorShape resolveMouseCursorShape(const QUrl &link, Qt::KeyboardModifiers modifiers) const;
     [[nodiscard]] bool linkActivationAllowed(Qt::KeyboardModifiers modifiers) const;
     void openLink();
     void scrollSelection();
@@ -627,6 +658,9 @@ private:
     bool m_confirmMultilinePaste{true};
     bool m_copyOnSelect{false};
     bool m_requireCtrlForLinks{true};
+    MousePointerStyle m_mousePointerStyle{MousePointerStyle::IBeamAllowApp};
+    bool m_linkHandCursor{true};
+    LinkHandCursorMode m_linkHandCursorMode{LinkHandCursorMode::OnModifier};
 
     bool m_keyboardSelectionMode{false};
     QPoint m_keyboardCursor;

@@ -82,6 +82,22 @@ endif()
 ecm_setup_version(PROJECT VARIABLE_PREFIX KWI
     VERSION_HEADER "${CMAKE_CURRENT_BINARY_DIR}/kwi-version.h")
 
+set(KWI_LOCAL_VERSION_SUFFIX "mystica" CACHE STRING "Local version modifier suffix appended to the display version")
+set(_kwi_version_args
+    "-DSOURCE_DIR=${CMAKE_CURRENT_SOURCE_DIR}"
+    "-DBASE_VERSION=${PROJECT_VERSION}"
+    "-DLOCAL_SUFFIX=${KWI_LOCAL_VERSION_SUFFIX}"
+    "-DTEMPLATE_FILE=${CMAKE_CURRENT_SOURCE_DIR}/src/kwi-build-version.h.in"
+    "-DOUTPUT_FILE=${CMAKE_CURRENT_BINARY_DIR}/kwi-build-version.h"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/GenerateVersionHeader.cmake"
+)
+execute_process(COMMAND "${CMAKE_COMMAND}" ${_kwi_version_args})
+add_custom_target(kwi-build-version ALL
+    COMMAND "${CMAKE_COMMAND}" ${_kwi_version_args}
+    BYPRODUCTS "${CMAKE_CURRENT_BINARY_DIR}/kwi-build-version.h"
+    COMMENT "Updating Kwi build version header"
+)
+
 add_subdirectory(libs/ghostty-qt)
 add_subdirectory(libs/ghostty-qt-quick)
 add_subdirectory(libs/kwi-terminal)

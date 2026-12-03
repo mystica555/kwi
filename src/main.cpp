@@ -3,6 +3,7 @@
 
 #include "DesktopIntegration.h"
 #include "WindowManager.h"
+#include "kwi-build-version.h"
 #include "kwi-config.h"
 #include "kwi-version.h"
 #include "settings/TerminalPaletteModel.h"
@@ -81,7 +82,7 @@ int main(int argc, char **argv)
 
     KAboutData about{QStringLiteral(KWI_EXECUTABLE),
                      i18n("Kwi"),
-                     QStringLiteral(KWI_VERSION_STRING),
+                     QStringLiteral(KWI_DISPLAY_VERSION),
                      i18n("A modern and fast terminal"),
                      KAboutLicense::GPL_V2,
                      i18n("© 2026 Kwi contributors")};

@@ -108,6 +108,7 @@ if(BUILD_APP)
 
     target_link_libraries(kwi-ui PRIVATE KF6::KirigamiActionCollection)
     qt_add_executable(kwi main.cpp)
+    add_dependencies(kwi kwi-build-version)
     target_link_libraries(kwi PRIVATE kwi-ui Qt6::Widgets KirigamiApp KF6::CoreAddons
         KF6::DBusAddons KF6::I18nQml KF6::Kirigami KF6::WindowSystem)
     target_include_directories(kwi PRIVATE "${PROJECT_BINARY_DIR}")

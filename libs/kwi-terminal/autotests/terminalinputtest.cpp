@@ -184,6 +184,7 @@ private Q_SLOTS:
     void shiftClickWithoutAnchor_data();
     void shiftClickWithoutAnchor();
     void keyboardSelectionDoesNotSendInput();
+    void mousePointerPolicies();
 };
 
 // Control, Alt, AltGr and Unicode key events deliver the expected bytes to the child.
@@ -818,6 +819,70 @@ void TerminalInputTest::keyboardSelectionDoesNotSendInput()
     QVERIFY(!fixture.view.keyboardSelectionMode());
     fixture.session.feed("\x1b[5n");
     QTRY_COMPARE(fixture.captured(), QByteArray("\x1b[0n"));
+}
+
+// Mouse pointer policies control shell/TUI/OSC 22 cursor shapes and global URL hand pointer behavior.
+void TerminalInputTest::mousePointerPolicies()
+{
+    InputFixture fixture;
+    fixture.session.feed("\x1b]8;;https://example.org/link\x07link\x1b]8;;\x07   plain");
+    const QPointF linkPos = fixture.position(0.5, 0.5);
+    const QPointF plainPos = fixture.position(8.5, 0.5);
+
+    const auto hoverAt = [&](QPointF pos, Qt::KeyboardModifiers mods = Qt::NoModifier) {
+        QHoverEvent event{QEvent::HoverMove, pos, pos, pos, mods};
+        QCoreApplication::sendEvent(&fixture.view, &event);
+    };
+
+    QTRY_COMPARE(fixture.hoveredLinkAt(linkPos), QUrl(QStringLiteral("https://example.org/link")));
+
+    // Default IBeamAllowApp: I-beam in shell, Arrow when mouse tracking is active, I-beam when Shift-selecting, honors OSC 22.
+    fixture.view.setMousePointerStyle(TerminalView::MousePointerStyle::IBeamAllowApp);
+    hoverAt(plainPos);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::IBeamCursor);
+
+    fixture.session.feed("\x1b[?1000h");
+    QTRY_COMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+    hoverAt(plainPos, Qt::ShiftModifier);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::IBeamCursor);
+    hoverAt(plainPos);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+
+    fixture.session.feed("\x1b]22;col-resize\x07");
+    QTRY_COMPARE(fixture.view.cursor().shape(), Qt::SplitHCursor);
+
+    // ArrowAllowApp: Arrow by default in shell, still honors OSC 22.
+    fixture.view.setMousePointerStyle(TerminalView::MousePointerStyle::ArrowAllowApp);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::SplitHCursor);
+    fixture.session.feed("\x1b]22;text\x07\x1b[?1000l");
+    QTRY_COMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+
+    // Forced styles ignore both mouse tracking and OSC 22.
+    fixture.session.feed("\x1b[?1000h\x1b]22;col-resize\x07");
+    fixture.view.setMousePointerStyle(TerminalView::MousePointerStyle::IBeamForced);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::IBeamCursor);
+    fixture.view.setMousePointerStyle(TerminalView::MousePointerStyle::ArrowForced);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+
+    // Global URL hand pointer applies regardless of forced pointer style and respects OnModifier / OnHover / Off.
+    fixture.view.setLinkHandCursor(true);
+    fixture.view.setLinkHandCursorMode(TerminalView::LinkHandCursorMode::OnModifier);
+    hoverAt(linkPos, Qt::NoModifier);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+    hoverAt(linkPos, Qt::ControlModifier);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::PointingHandCursor);
+
+    fixture.view.setLinkHandCursorMode(TerminalView::LinkHandCursorMode::OnHover);
+    hoverAt(linkPos, Qt::NoModifier);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::PointingHandCursor);
+
+    fixture.view.setMousePointerStyle(TerminalView::MousePointerStyle::IBeamForced);
+    hoverAt(linkPos, Qt::NoModifier);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::PointingHandCursor);
+
+    fixture.view.setLinkHandCursor(false);
+    hoverAt(linkPos, Qt::ControlModifier);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::IBeamCursor);
 }
 
 int main(int argc, char **argv)

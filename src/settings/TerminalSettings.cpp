@@ -58,7 +58,10 @@ TerminalSettings::TerminalSettings(QObject *parent)
                                 &TerminalPreferences::confirmCloseRunningChanged,
                                 &TerminalPreferences::confirmMultilinePasteChanged,
                                 &TerminalPreferences::copyOnSelectChanged,
-                                &TerminalPreferences::requireCtrlForLinksChanged};
+                                &TerminalPreferences::requireCtrlForLinksChanged,
+                                &TerminalPreferences::mousePointerStyleChanged,
+                                &TerminalPreferences::linkHandCursorChanged,
+                                &TerminalPreferences::linkHandCursorModeChanged};
 
     for (const auto signal : changeSignals) {
         // Every entry is a typed signal; Clazy cannot resolve the loop variable.
