@@ -138,6 +138,9 @@
             </choices>
             <default>IBeamAllowApp</default>
         </entry>
+        <entry name="useIBeamWhileSelecting" key="UseIBeamWhileSelecting" type="Bool">
+            <default>true</default>
+        </entry>
         <entry name="linkHandCursor" key="LinkHandCursor" type="Bool">
             <default>true</default>
         </entry>

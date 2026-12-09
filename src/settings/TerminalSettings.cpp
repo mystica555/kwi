@@ -60,6 +60,7 @@ TerminalSettings::TerminalSettings(QObject *parent)
                                 &TerminalPreferences::copyOnSelectChanged,
                                 &TerminalPreferences::requireCtrlForLinksChanged,
                                 &TerminalPreferences::mousePointerStyleChanged,
+                                &TerminalPreferences::useIBeamWhileSelectingChanged,
                                 &TerminalPreferences::linkHandCursorChanged,
                                 &TerminalPreferences::linkHandCursorModeChanged};
 

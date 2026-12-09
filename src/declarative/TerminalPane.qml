@@ -32,6 +32,7 @@ TerminalComponents.Terminal {
         : settings.mousePointerStyle === AppSettings.IBeamForced ? TerminalComponents.TerminalView.IBeamForced
         : settings.mousePointerStyle === AppSettings.ArrowForced ? TerminalComponents.TerminalView.ArrowForced
         : TerminalComponents.TerminalView.IBeamAllowApp
+    view.useIBeamWhileSelecting: settings ? settings.useIBeamWhileSelecting : true
     view.linkHandCursor: settings ? settings.linkHandCursor : true
     view.linkHandCursorMode: settings && settings.linkHandCursorMode === AppSettings.OnHover
         ? TerminalComponents.TerminalView.OnHover

@@ -205,6 +205,7 @@ private:
      */
     Q_PROPERTY(bool requireCtrlForLinks READ requireCtrlForLinks WRITE setRequireCtrlForLinks NOTIFY requireCtrlForLinksChanged)
     Q_PROPERTY(MousePointerStyle mousePointerStyle READ mousePointerStyle WRITE setMousePointerStyle NOTIFY mousePointerStyleChanged)
+    Q_PROPERTY(bool useIBeamWhileSelecting READ useIBeamWhileSelecting WRITE setUseIBeamWhileSelecting NOTIFY useIBeamWhileSelectingChanged)
     Q_PROPERTY(bool linkHandCursor READ linkHandCursor WRITE setLinkHandCursor NOTIFY linkHandCursorChanged)
     Q_PROPERTY(LinkHandCursorMode linkHandCursorMode READ linkHandCursorMode WRITE setLinkHandCursorMode NOTIFY linkHandCursorModeChanged)
 
@@ -338,6 +339,8 @@ public:
     void setRequireCtrlForLinks(bool required);
     [[nodiscard]] MousePointerStyle mousePointerStyle() const;
     void setMousePointerStyle(MousePointerStyle style);
+    [[nodiscard]] bool useIBeamWhileSelecting() const;
+    void setUseIBeamWhileSelecting(bool enabled);
     [[nodiscard]] bool linkHandCursor() const;
     void setLinkHandCursor(bool enabled);
     [[nodiscard]] LinkHandCursorMode linkHandCursorMode() const;
@@ -499,6 +502,7 @@ Q_SIGNALS:
     void copyOnSelectChanged();
     void requireCtrlForLinksChanged();
     void mousePointerStyleChanged();
+    void useIBeamWhileSelectingChanged();
     void linkHandCursorChanged();
     void linkHandCursorModeChanged();
     void selectionChanged();
@@ -646,6 +650,7 @@ private:
     bool m_publishingScroll{false};
 
     bool m_selecting{false};
+    bool m_selectionCursorActive{false};
     bool m_hadSelection{false};
     bool m_selectionTextDirty{false};
     bool m_selectionRectangle{false};
@@ -659,6 +664,7 @@ private:
     bool m_copyOnSelect{false};
     bool m_requireCtrlForLinks{true};
     MousePointerStyle m_mousePointerStyle{MousePointerStyle::IBeamAllowApp};
+    bool m_useIBeamWhileSelecting{true};
     bool m_linkHandCursor{true};
     LinkHandCursorMode m_linkHandCursorMode{LinkHandCursorMode::OnModifier};
 

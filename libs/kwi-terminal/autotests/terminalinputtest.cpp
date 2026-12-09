@@ -883,6 +883,65 @@ void TerminalInputTest::mousePointerPolicies()
     fixture.view.setLinkHandCursor(false);
     hoverAt(linkPos, Qt::ControlModifier);
     QCOMPARE(fixture.view.cursor().shape(), Qt::IBeamCursor);
+
+    // Selection I-beam behavior: no flicker on plain click, I-beam on drag or Ctrl+click, reverts on release.
+    const QPoint dragStart = fixture.position(7.1, 0.5).toPoint();
+    const QPoint dragEnd = fixture.position(10.5, 0.5).toPoint();
+    fixture.session.feed("\x1b[?1000l\x1b]22;text\x07");
+    fixture.view.setMousePointerStyle(TerminalView::MousePointerStyle::ArrowAllowApp);
+    fixture.view.setUseIBeamWhileSelecting(true);
+    hoverAt(plainPos);
+    QTRY_COMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+
+    // Plain single press does not flicker to I-beam; dragging switches to I-beam; release restores arrow.
+    QTest::mousePress(&fixture.window, Qt::LeftButton, Qt::NoModifier, dragStart);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+    QTest::mouseMove(&fixture.window, dragEnd);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::IBeamCursor);
+    QTest::mouseRelease(&fixture.window, Qt::LeftButton, Qt::NoModifier, dragEnd);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+
+    // Holding Ctrl switches to I-beam immediately on press (when not on a link or dragging a selection).
+    QTest::mousePress(&fixture.window, Qt::LeftButton, Qt::ControlModifier, dragStart);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::IBeamCursor);
+    QTest::mouseRelease(&fixture.window, Qt::LeftButton, Qt::ControlModifier, dragStart);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+
+    // Also applies in ArrowForced when enabled.
+    fixture.view.setMousePointerStyle(TerminalView::MousePointerStyle::ArrowForced);
+    QTest::mousePress(&fixture.window, Qt::LeftButton, Qt::NoModifier, dragStart);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+    QTest::mouseMove(&fixture.window, dragEnd);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::IBeamCursor);
+    QTest::mouseRelease(&fixture.window, Qt::LeftButton, Qt::NoModifier, dragEnd);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+
+    // Disabling useIBeamWhileSelecting keeps Arrow during both drag and Ctrl+click.
+    fixture.view.setMousePointerStyle(TerminalView::MousePointerStyle::ArrowAllowApp);
+    fixture.view.setUseIBeamWhileSelecting(false);
+    QTest::mousePress(&fixture.window, Qt::LeftButton, Qt::ControlModifier, dragStart);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+    QTest::mouseMove(&fixture.window, dragEnd);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+    QTest::mouseRelease(&fixture.window, Qt::LeftButton, Qt::ControlModifier, dragEnd);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+
+    // In mouse-tracking TUIs, normal clicks stay arrow (handled by TUI), while Shift+drag switches to I-beam.
+    fixture.view.setUseIBeamWhileSelecting(true);
+    fixture.session.feed("\x1b[?1000h");
+    QTRY_COMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+    QTest::mousePress(&fixture.window, Qt::LeftButton, Qt::NoModifier, dragStart);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+    QTest::mouseMove(&fixture.window, dragEnd);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+    QTest::mouseRelease(&fixture.window, Qt::LeftButton, Qt::NoModifier, dragEnd);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
+
+    QTest::mousePress(&fixture.window, Qt::LeftButton, Qt::ShiftModifier, dragStart);
+    QTest::mouseMove(&fixture.window, dragEnd);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::IBeamCursor);
+    QTest::mouseRelease(&fixture.window, Qt::LeftButton, Qt::ShiftModifier, dragEnd);
+    QCOMPARE(fixture.view.cursor().shape(), Qt::ArrowCursor);
 }
 
 int main(int argc, char **argv)

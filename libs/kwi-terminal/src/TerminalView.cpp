@@ -331,6 +331,7 @@ void TerminalView::changeSession(Session *newSession)
     ++m_frameRevision;
     m_pressedKeys.clear();
     m_selecting = false;
+    m_selectionCursorActive = false;
     m_selectionRectangle = false;
     m_keyboardSelectionMode = false;
     m_selectionScrollTimer.stop();
@@ -1091,6 +1092,10 @@ void TerminalView::updateHoveredLink(std::optional<QPointF> position, Qt::Keyboa
 
 Qt::CursorShape TerminalView::resolveMouseCursorShape(const QUrl &link, Qt::KeyboardModifiers modifiers) const
 {
+    if (m_useIBeamWhileSelecting && m_selectionCursorActive) {
+        return Qt::IBeamCursor;
+    }
+
     if (m_linkHandCursor && !link.isEmpty() && !modifiers.testFlag(Qt::AltModifier)) {
         const bool showHand{m_linkHandCursorMode == LinkHandCursorMode::OnHover || modifiers.testFlag(Qt::ControlModifier)};
 
@@ -1170,6 +1175,23 @@ void TerminalView::setMousePointerStyle(MousePointerStyle style)
     updateHoveredLink(m_hoverPosition, QGuiApplication::keyboardModifiers());
 
     Q_EMIT mousePointerStyleChanged();
+}
+
+bool TerminalView::useIBeamWhileSelecting() const
+{
+    return m_useIBeamWhileSelecting;
+}
+
+void TerminalView::setUseIBeamWhileSelecting(bool enabled)
+{
+    if (m_useIBeamWhileSelecting == enabled) {
+        return;
+    }
+
+    m_useIBeamWhileSelecting = enabled;
+    updateHoveredLink(m_hoverPosition, QGuiApplication::keyboardModifiers());
+
+    Q_EMIT useIBeamWhileSelectingChanged();
 }
 
 bool TerminalView::linkHandCursor() const
@@ -1835,6 +1857,7 @@ void TerminalView::mousePressEvent(QMouseEvent *event)
     setKeyboardSelectionMode(false);
     forceActiveFocus();
     m_selecting = false;
+    m_selectionCursorActive = false;
     m_selectionRectangle = event->modifiers().testFlag(Qt::ControlModifier) && event->modifiers().testFlag(Qt::AltModifier);
     m_selectionScrollTimer.stop();
 
@@ -1897,6 +1920,8 @@ void TerminalView::mousePressEvent(QMouseEvent *event)
         const bool extend{event->modifiers().testFlag(Qt::ShiftModifier) && m_session && m_session->terminal()
                           && m_session->terminal()->canExtendSelectionGesture()};
         updateSelection(extend ? GhosttyQt::SelectionEvent::Type::Drag : GhosttyQt::SelectionEvent::Type::Press, event->position(), event->timestamp());
+        m_selectionCursorActive = event->modifiers().testFlag(Qt::ControlModifier) || hasSelection();
+        updateHoveredLink(event->position(), event->modifiers());
     } else {
         if (m_session && m_session->terminal())
             m_session->terminal()->cancelSelectionGesture();
@@ -1940,6 +1965,10 @@ void TerminalView::mouseMoveEvent(QMouseEvent *event)
 
     if (m_selecting) {
         updateSelection(GhosttyQt::SelectionEvent::Type::Drag, event->position());
+        if (!m_selectionCursorActive) {
+            m_selectionCursorActive = true;
+            updateHoveredLink(event->position(), event->modifiers());
+        }
         event->accept();
 
         return;
@@ -1981,6 +2010,7 @@ void TerminalView::mouseReleaseEvent(QMouseEvent *event)
     if (m_selecting && m_session) {
         updateSelection(GhosttyQt::SelectionEvent::Type::Release, event->position());
         m_selecting = false;
+        m_selectionCursorActive = false;
 
         if (event->button() == Qt::LeftButton && !m_requireCtrlForLinks && !m_hoveredLink.isEmpty() && !hasSelection()
             && linkActivationAllowed(event->modifiers()) && m_hoveredLink == linkAtPosition(event->position())) {
@@ -2003,6 +2033,8 @@ void TerminalView::mouseReleaseEvent(QMouseEvent *event)
                 }
             }
         }
+
+        updateHoveredLink(event->position(), event->modifiers());
     } else if (reportMouse(event, true, false)) {
         event->accept();
 
@@ -2024,8 +2056,10 @@ void TerminalView::mouseUngrabEvent()
         m_session->terminal()->cancelSelectionGesture();
 
     m_selecting = false;
+    m_selectionCursorActive = false;
     m_selectionScrollTimer.stop();
     m_dragPending = false;
+    updateHoveredLink(m_hoverPosition, QGuiApplication::keyboardModifiers());
     QQuickItem::mouseUngrabEvent();
 }
 
@@ -2154,6 +2188,7 @@ void TerminalView::focusOutEvent(QFocusEvent *event)
         m_session->terminal()->cancelSelectionGesture();
 
     m_selecting = false;
+    m_selectionCursorActive = false;
     m_selectionRectangle = false;
     m_selectionScrollTimer.stop();
     m_dragPending = false;

@@ -178,6 +178,23 @@ SettingsPage {
                     }
                 }
             }
+
+            Forms.FormEntry {
+                subtitle: KI18n.i18nc("@info", "Switches to an I-beam while dragging to select text, or immediately on click when holding Ctrl.")
+
+                contentItem: Controls.CheckBox {
+                    objectName: "useIBeamWhileSelectingSetting"
+                    Layout.fillWidth: true
+                    text: KI18n.i18nc("@option:check", "Use I-beam pointer while selecting text")
+                    enabled: !root.appSettings.isUseIBeamWhileSelectingImmutable && root.appSettings.mousePointerStyle !== AppSettings.IBeamForced
+                    checked: root.appSettings.useIBeamWhileSelecting
+
+                    onToggled: {
+                        root.appSettings.useIBeamWhileSelecting = checked;
+                        root.appSettings.save();
+                    }
+                }
+            }
         }
 
         Forms.FormGroup {
